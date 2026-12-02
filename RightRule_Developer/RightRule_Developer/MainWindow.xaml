@@ -13,6 +13,10 @@
         <MenuItem Header="Create dataset and data items…" Click="NewDataset_Click"/><MenuItem Header="Add data item to selected dataset…" Click="AddDataItem_Click"/><MenuItem Header="Edit selected dataset…" Click="EditDataset_Click"/>
         <Separator/><MenuItem Header="Create rule…" Click="NewRule_Click"/><MenuItem Header="Create default rule…" Click="NewDefault_Click"/><MenuItem Header="Edit selected rule…" Click="EditRule_Click"/>
       </MenuItem>
+      <MenuItem Header="Code _Gen">
+        <MenuItem Header="Generate for Rule Registration…" Click="GenerateRulesCode_Click"/>
+        <MenuItem Header="Generate for Data Registration…" Click="GenerateDataCode_Click"/>
+      </MenuItem>
       <MenuItem Header="_Export">
         <MenuItem Header="Export rules to file…" Click="ExportRules_Click"/>
         <MenuItem Header="Export data to file…" Click="ExportData_Click"/>
@@ -41,7 +45,23 @@
       <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="12"/><RowDefinition Height="190"/></Grid.RowDefinitions>
       <GroupBox x:Name="RulesGroup" Grid.Column="0" Padding="8"><GroupBox.Header><TextBlock x:Name="RulesHeader" Text="Registered Rules" FontWeight="Bold"/></GroupBox.Header><DockPanel><TextBlock x:Name="RuleCountText" DockPanel.Dock="Bottom" Foreground="#667085" Margin="2,8,0,0"/><DataGrid x:Name="RulesGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MouseDoubleClick="RulesGrid_MouseDoubleClick"><DataGrid.ContextMenu><ContextMenu><MenuItem Header="Add Rule" Click="NewRule_Click"/><MenuItem Header="Export Rules…" Click="ExportRules_Click"/></ContextMenu></DataGrid.ContextMenu><DataGrid.Columns><DataGridTextColumn Header="Context" Binding="{Binding Context}" Width="*"/><DataGridTextColumn Header="Number" Binding="{Binding Number}" Width="65"/><DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Decision" Binding="{Binding Decision}" Width="*"/><DataGridTextColumn Header="Statement" Binding="{Binding Statement}" Width="2*"/></DataGrid.Columns></DataGrid></DockPanel></GroupBox>
       <GroupBox Grid.Column="2" Padding="8"><GroupBox.Header><TextBlock Text="Registered Data" FontWeight="Bold"/></GroupBox.Header><DataGrid x:Name="DataGridView" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" MouseDoubleClick="DataGridView_MouseDoubleClick"><DataGrid.ContextMenu><ContextMenu><MenuItem Header="Add Data Item" Click="AddDataItem_Click"/><MenuItem Header="Export Data…" Click="ExportData_Click"/></ContextMenu></DataGrid.ContextMenu><DataGrid.Columns><DataGridTextColumn Header="Dataset Name" Binding="{Binding DatasetName}" Width="*"/><DataGridTextColumn Header="Data Item Name" Binding="{Binding ItemName}" Width="*"/><DataGridTextColumn Header="Data Item Value" Binding="{Binding Value}" Width="2*"/></DataGrid.Columns></DataGrid></GroupBox>
-      <GroupBox Header="Activity and results" Grid.Row="2" Grid.ColumnSpan="3" Padding="8"><TextBox x:Name="LogBox" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AcceptsReturn="True" FontFamily="Consolas"><TextBox.ContextMenu><ContextMenu><MenuItem Header="Clear activity and results" Click="ClearLog_Click"/></ContextMenu></TextBox.ContextMenu></TextBox></GroupBox>
+      <GroupBox Grid.Row="2" Grid.ColumnSpan="3" Padding="8">
+        <GroupBox.Header>
+          <DockPanel LastChildFill="True">
+            <Button DockPanel.Dock="Right" Width="30" Height="25" Padding="2" Margin="8,0,0,0" Click="ClearLog_Click" ToolTip="Clear activity and results" AutomationProperties.Name="Clear activity and results">
+              <Canvas Width="18" Height="18">
+                <Path Stroke="#344054" StrokeThickness="1.2" StrokeLineJoin="Round" Data="M6,1.5 L12.5,1.5 16.5,5.5 16.5,16.5 6,16.5 Z M12.5,1.5 V5.5 H16.5"/>
+                <Path Stroke="#344054" StrokeThickness="1.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M8,8 H14 M8,10.5 H14 M8,13 H11"/>
+                <Path Stroke="#C0392B" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M2,12.5 L7,17.5 M7,12.5 L2,17.5"/>
+              </Canvas>
+            </Button>
+            <TextBlock Text="Activity and results" FontWeight="Bold" VerticalAlignment="Center"/>
+          </DockPanel>
+        </GroupBox.Header>
+        <RichTextBox x:Name="LogBox" IsReadOnly="True" IsDocumentEnabled="False" VerticalScrollBarVisibility="Auto" FontFamily="Consolas">
+          <RichTextBox.ContextMenu><ContextMenu><MenuItem Header="Clear activity and results" Click="ClearLog_Click"/></ContextMenu></RichTextBox.ContextMenu>
+        </RichTextBox>
+      </GroupBox>
     </Grid>
   </DockPanel>
 </Window>

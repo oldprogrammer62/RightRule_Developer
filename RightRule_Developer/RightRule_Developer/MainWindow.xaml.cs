@@ -3,12 +3,14 @@ using RightRule.LanguageProcessor.Evaluator;
 using RightRule.Models;
 using RightRule.RightRuleSession;
 using RightRule.RuleServices.RuleModels;
+using RightRule_CodeGen;
 using System.Collections.ObjectModel;
 using System.Text.Json;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 
 namespace RightRule_Developer;
 
@@ -37,7 +39,11 @@ public partial class MainWindow : Window
     }
     private void AddLog(string message)
     {
-        LogBox.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
+        var line = $"[{DateTime.Now:HH:mm:ss}] {message}";
+        var paragraph = new Paragraph(new Run(line)) { Margin = new Thickness(0) };
+        if (message.Contains("Result=True", StringComparison.OrdinalIgnoreCase))
+            paragraph.Background = System.Windows.Media.Brushes.LightYellow;
+        LogBox.Document.Blocks.Add(paragraph);
         LogBox.ScrollToEnd();
     }
     private void MarkDirty() { _dirty = true; if (_document != null) Title = $"RightRule Developer — {_document.Name} *"; }
@@ -46,7 +52,7 @@ public partial class MainWindow : Window
         if (!_dirty || _document == null) return true;
         var answer = MessageBox.Show($"Save changes to '{_document.Name}'?", "Unsaved session", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
         if (answer == MessageBoxResult.Cancel) return false;
-        if (answer == MessageBoxResult.Yes) SaveDocument();
+        if (answer == MessageBoxResult.Yes) return SaveDocument();
         return true;
     }
     private void CloseEngine()
@@ -260,7 +266,6 @@ public partial class MainWindow : Window
         name = null;
         var existing = SessionFiles.List().OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
         if (existing.Count == 0) { MessageBox.Show($"There are no saved sessions to {action.ToLowerInvariant()}."); return false; }
-        if (existing.Count == 1) { name = existing[0]; return true; }
         var dialog = new Window { Title = $"{action} RightRule session", Width = 400, Height = 160, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize, Owner = this };
         var panel = new DockPanel { Margin = new Thickness(16) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
@@ -429,9 +434,9 @@ public partial class MainWindow : Window
         RefreshSessions(_document?.Name); AddLog($"Removed session '{name}'.");
     }
     private void Save_Click(object sender, RoutedEventArgs e) => SaveDocument();
-    private void SaveDocument()
+    private bool SaveDocument()
     {
-        if (_document == null) { MessageBox.Show("There is no active session to save."); return; }
+        if (_document == null) { MessageBox.Show("There is no active session to save."); return false; }
         try
         {
             SessionFiles.Write(_document);
@@ -441,22 +446,48 @@ public partial class MainWindow : Window
             AddLog($"Session data and rules saved to '{sessionPath}'.");
             StatusText.Text = "Session saved";
             RefreshSessions(_document.Name);
+            return true;
         }
-        catch (Exception ex) { ShowError("Could not save session", ex); }
+        catch (Exception ex) { ShowError("Could not save session", ex); return false; }
     }
     private void NewDataset_Click(object sender, RoutedEventArgs e)
     {
         if (_document == null) { MessageBox.Show("Create or load a session first."); return; }
-        var name = Prompt("Create dataset", "Dataset name:"); if (string.IsNullOrWhiteSpace(name)) return;
-        if (_document.Datasets.ContainsKey(name)) { MessageBox.Show("A dataset with that name already exists."); return; }
-        var values = new Dictionary<string, JsonElement>();
-        while (true)
+        var dialog = new Window { Title = "Create dataset and data items", Width = 560, Height = 460, MinHeight = 420, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.CanResize, Owner = this };
+        var root = new DockPanel { Margin = new Thickness(16) };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var create = new Button { Content = "Create", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(8, 4, 8, 4) };
+        var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 80, Padding = new Thickness(8, 4, 8, 4) };
+        buttons.Children.Add(create); buttons.Children.Add(cancel); DockPanel.SetDock(buttons, Dock.Bottom); root.Children.Add(buttons);
+        var form = new StackPanel();
+        form.Children.Add(new TextBlock { Text = "Dataset name:" });
+        var nameBox = new TextBox { Margin = new Thickness(0, 4, 0, 12), Padding = new Thickness(5) }; form.Children.Add(nameBox);
+        form.Children.Add(new TextBlock { Text = "Data items (one per line as name=value; values may be JSON):" });
+        var itemsBox = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MinHeight = 240, Margin = new Thickness(0, 4, 0, 0), Padding = new Thickness(5) }; form.Children.Add(itemsBox);
+        root.Children.Add(form); dialog.Content = root;
+        create.Click += (_, _) =>
         {
-            var line = Prompt("Add data item", "Enter item as name=value. Leave blank to finish:");
-            if (string.IsNullOrWhiteSpace(line)) break;
-            var split = line.IndexOf('='); if (split < 1) { MessageBox.Show("Use name=value."); continue; }
-            try { values[line[..split].Trim()] = JsonDocument.Parse(line[(split + 1)..].Trim()).RootElement.Clone(); }
-            catch { values[line[..split].Trim()] = JsonDocument.Parse(JsonSerializer.Serialize(line[(split + 1)..].Trim())).RootElement.Clone(); }
+            var candidate = nameBox.Text.Trim();
+            if (string.IsNullOrWhiteSpace(candidate)) { MessageBox.Show(dialog, "Dataset name is required."); return; }
+            if (_document.Datasets.ContainsKey(candidate)) { MessageBox.Show(dialog, "A dataset with that name already exists."); return; }
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var line in itemsBox.Text.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var split = line.IndexOf('=');
+                var itemName = split < 0 ? "" : line[..split].Trim();
+                if (split < 1 || itemName.Length == 0 || !seen.Add(itemName)) { MessageBox.Show(dialog, "Each item must use a unique name=value line."); return; }
+            }
+            dialog.DialogResult = true;
+        };
+        if (dialog.ShowDialog() != true) return;
+        var name = nameBox.Text.Trim();
+        var values = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
+        foreach (var line in itemsBox.Text.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var split = line.IndexOf('=');
+            var itemName = line[..split].Trim(); var raw = line[(split + 1)..].Trim();
+            try { values[itemName] = JsonDocument.Parse(raw).RootElement.Clone(); }
+            catch { values[itemName] = JsonDocument.Parse(JsonSerializer.Serialize(raw)).RootElement.Clone(); }
         }
         _document.Datasets[name] = values;
         try { RegisterDataset(name, values); MarkDirty(); RefreshLists(); DatasetsBox.SelectedItem = name; AddLog($"Dataset '{name}' registered with {values.Count} item(s)."); }
@@ -807,6 +838,121 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { ShowError("Could not export data", ex); }
     }
+
+    private void GenerateRulesCode_Click(object sender, RoutedEventArgs e) => GenerateRegistrationCode(generateRules: true);
+    private void GenerateDataCode_Click(object sender, RoutedEventArgs e) => GenerateRegistrationCode(generateRules: false);
+
+    private void GenerateRegistrationCode(bool generateRules)
+    {
+        if (_document == null)
+        {
+            MessageBox.Show(this, "Create or load a session first.", "Code generation", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var noun = generateRules ? "context" : "dataset";
+        var choices = generateRules
+            ? _document.Rules.Select(rule => rule.Context).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToList()
+            : _document.Datasets.Keys.OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToList();
+        var dialog = new Window
+        {
+            Title = generateRules ? "Generate Rule Registration" : "Generate Data Registration",
+            Width = 760, Height = 620, MinWidth = 600, MinHeight = 480,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.CanResize, Owner = this
+        };
+        var root = new DockPanel { Margin = new Thickness(14) };
+        var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var generate = new Button { Content = "Generate source code", IsDefault = true, MinWidth = 140, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(8, 5, 8, 5) };
+        var save = new Button { Content = "Save code…", MinWidth = 90, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(8, 5, 8, 5), IsEnabled = false };
+        var close = new Button { Content = "Close", IsCancel = true, MinWidth = 80, Padding = new Thickness(8, 5, 8, 5) };
+        footer.Children.Add(generate); footer.Children.Add(save); footer.Children.Add(close);
+        DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
+
+        var form = new Grid();
+        form.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        form.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        form.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        form.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        form.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        var allRadio = new RadioButton { Content = $"All {noun}s", IsChecked = true, Margin = new Thickness(0, 0, 0, 7) };
+        var specificRadio = new RadioButton { Content = $"Specific {noun}", Margin = new Thickness(0, 0, 0, 5) };
+        var picker = new ComboBox { ItemsSource = choices, IsEnabled = false, MinWidth = 260, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(24, 0, 0, 12), Padding = new Thickness(5) };
+        if (choices.Count > 0) picker.SelectedIndex = 0;
+        allRadio.Checked += (_, _) => picker.IsEnabled = false;
+        specificRadio.Checked += (_, _) => picker.IsEnabled = true;
+        form.Children.Add(allRadio); form.Children.Add(specificRadio); form.Children.Add(picker);
+        Grid.SetRow(specificRadio, 1);
+        Grid.SetRow(picker, 2);
+        var outputLabel = new TextBlock { Text = "Generated Source:", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 2, 0, 5) };
+        Grid.SetRow(outputLabel, 3); form.Children.Add(outputLabel);
+        var output = new TextBox { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, VerticalScrollBarVisibility = ScrollBarVisibility.Visible, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalAlignment = VerticalAlignment.Stretch, FontFamily = new System.Windows.Media.FontFamily("Consolas"), Padding = new Thickness(7) };
+        Grid.SetRow(output, 4); form.Children.Add(output);
+        root.Children.Add(form); dialog.Content = root;
+
+        string? generatedCode = null;
+        generate.Click += (_, _) =>
+        {
+            if (specificRadio.IsChecked == true && picker.SelectedItem is not string)
+            {
+                MessageBox.Show(dialog, $"There are no {noun}s available in this session.", "Code generation", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            try
+            {
+                var selected = specificRadio.IsChecked == true ? picker.SelectedItem?.ToString() : null;
+                var temporaryDirectory = Path.Combine(Path.GetTempPath(), "RightRuleDeveloper-CodeGen", Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(temporaryDirectory);
+                try
+                {
+                    string inputFile;
+                    var generator = new RightRuleCodeGenerator(new CodeGenOptions(temporaryDirectory));
+                    if (generateRules)
+                    {
+                        var rules = _document.Rules.Where(rule => selected == null || string.Equals(rule.Context, selected, StringComparison.OrdinalIgnoreCase))
+                            .Select(rule => new { rule.Number, rule.Name, rule.Context, rule.Decision, rule.DecisionData, rule.Statement, rule.OptionalData }).ToList();
+                        inputFile = "rules.json";
+                        File.WriteAllText(Path.Combine(temporaryDirectory, inputFile), JsonSerializer.Serialize(rules, SessionFiles.JsonOptions));
+                        generatedCode = generator.ProcessRules(inputFile, RuleApplicationType.Single);
+                    }
+                    else
+                    {
+                        var datasets = _document.Datasets.Where(dataset => selected == null || string.Equals(dataset.Key, selected, StringComparison.OrdinalIgnoreCase))
+                            .Select(dataset => new { DatasetName = dataset.Key, DataItems = dataset.Value.Select(item => new { Key = item.Key, Value = item.Value }) }).ToList();
+                        inputFile = "data.json";
+                        File.WriteAllText(Path.Combine(temporaryDirectory, inputFile), JsonSerializer.Serialize(new { Datasets = datasets }, SessionFiles.JsonOptions));
+                        generatedCode = generator.ProcessData(inputFile, DataRegistrationType.Dictionary);
+                    }
+                }
+                finally
+                {
+                    try { Directory.Delete(temporaryDirectory, recursive: true); } catch { }
+                }
+                output.Text = generatedCode;
+                save.IsEnabled = !string.IsNullOrWhiteSpace(generatedCode);
+                AddLog($"Generated {(generateRules ? "rule" : "data")} registration source for {(selected == null ? "all " + noun + "s" : noun + " '" + selected + "'")}.");
+            }
+            catch (Exception ex) { ShowError("Code generation failed", ex); }
+        };
+        save.Click += (_, _) =>
+        {
+            if (generatedCode == null) return;
+            var pickerDialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = "Save generated C# source", FileName = generateRules ? "RuleRegistration.g.cs" : "DataRegistration.g.cs",
+                Filter = "C# source files|*.cs|All files|*.*", DefaultExt = ".cs", AddExtension = true
+            };
+            if (pickerDialog.ShowDialog(dialog) != true) return;
+            try
+            {
+                File.WriteAllText(pickerDialog.FileName, generatedCode);
+                AddLog($"Saved generated source to '{pickerDialog.FileName}'.");
+            }
+            catch (Exception ex) { ShowError("Could not save generated source", ex); }
+        };
+        dialog.ShowDialog();
+    }
+
     private static string SafeFileName(string value)
     {
         var invalid = Path.GetInvalidFileNameChars().ToHashSet();
@@ -817,7 +963,7 @@ public partial class MainWindow : Window
     private void ContextsBox_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (!_refreshing) RefreshRules(); }
     private void ClearLog_Click(object sender, RoutedEventArgs e)
     {
-        LogBox.Clear();
+        LogBox.Document.Blocks.Clear();
         StatusText.Text = "Activity and results cleared";
     }
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();

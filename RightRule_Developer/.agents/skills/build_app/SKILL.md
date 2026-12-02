@@ -8,6 +8,7 @@ RightRule_Developer is a Desktop Application written in C#.
 It should host a service collection and offer services via Dependency Injection.
 The RightRule library should be a package dependency.
 It should be easy to install locally.
+The RightRule_CodeGen library should be a package dependency.
 
 The application is intended to provide a developer or system admin a tool to create a data environment that simulates their production system data environment, so they can implement and test rules, and confirm the required decisions are being returned.
 The tested rules can then be serialized to file, and copied to their production system ready to be loaded and used.
@@ -59,6 +60,19 @@ Create and register new Rule.
 Create and register Default Rule
 Edit Data (Deregister then register). (Allow user to change data values for selected "DatasetName")
 Edit Rules (Deregister then register). (Allow user to change rule Decision, DecisionData, Statement, OptionalData for selected "Context")
+
+- Code Gen
+Menu item: Generate for Rule Registration
+Show a modal dialog with Radio buttons for All, Specific Context
+For Specific Context, enable a drop down of current available contexts.
+Button to generate source code using RightRule_CodeGen.
+Make the Generated Source output text region readonly, scrollable.
+
+Menu item: Generate for Data Registration
+Show a modal dialog with Radio buttons for All, Specific Dataset
+For Specific Dataset, enable a drop down of current available dataset names.
+Button to generate source code using RightRule_CodeGen.
+Make the Generated Source output text region readonly, scrollable.
 
 - Export
 Option to export Rules to file. This should include an option to export all Rules to a single file, or rules for each context to a file on their own, with the file name including the context name.
@@ -116,7 +130,9 @@ The Datasets dropdown should line up with Registered Data panel.
 
 Activity and Results
 Right click menu with option to clear activity and results data.
+Also add an icon button to clear the activity and results data. Use a standard "Clear All" icon. The icon should show a document with lines, and a cross in the bottom left corner. It should be nice and neat.
 Include StatementApplied field in results when rules are applied.
+If a rule returns a result = true, colour the line in yellow
 
 # Code location
 The solution should be saved to: "C:\Development\BSoft\RightRule_Developer"
