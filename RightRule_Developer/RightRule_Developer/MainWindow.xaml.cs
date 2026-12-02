@@ -146,10 +146,20 @@ public partial class MainWindow : Window
     }
     private void About_Click(object sender, RoutedEventArgs e)
     {
-        static string VersionOf(string name) => AppDomain.CurrentDomain.GetAssemblies()
-            .FirstOrDefault(assembly => assembly.GetName().Name == name)?.GetName().Version?.ToString() ?? "not loaded";
+        static string VersionOf(string name)
+        {
+            var assembly = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(candidate => candidate.GetName().Name == name);
+            try { assembly ??= System.Reflection.Assembly.Load(new System.Reflection.AssemblyName(name)); }
+            catch { }
+            var version = assembly?.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), inherit: false)
+                .OfType<System.Reflection.AssemblyInformationalVersionAttribute>()
+                .FirstOrDefault()?.InformationalVersion
+                ?? assembly?.GetName().Version?.ToString()
+                ?? "not available";
+            return version.Split('+', 2)[0];
+        }
         MessageBox.Show(this,
-            $"RightRule Developer\n\nRightRule: {VersionOf("RightRule")}\nRightRule.System.Common: {VersionOf("RightRule.System.Common")}",
+            $"RightRule Developer\n\nRightRule: {VersionOf("RightRule")}\nRightRule.System.Common: {VersionOf("RightRule.System.Common")}\nRightRule_CodeGen: {VersionOf("RightRule_CodeGen")}",
             "About RightRule Developer", MessageBoxButton.OK, MessageBoxImage.Information);
     }
     private void RefreshRules()

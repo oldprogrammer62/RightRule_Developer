@@ -85,7 +85,8 @@ Sample Data file can be found in: "C:\Development\BSoft\RightRule_Developer\Righ
 - Help
 Option to show list of loaded Operators and the aliases for each Operator.
 Add "About RightRule Developer".
-In "About RightRule Developer" include version of RightRule and RightRule.System.Common libraries.
+In "About RightRule Developer" include version of RightRule, and RightRule.System.Common libraries, and RightRule_CodeGen library.
+Can the version include the suffix for the beta version. It should be similar to the version visible in Visual Studio: (1.0.1-beta.n)
 
 - Function Ribbon at top of screen below menu bar (Left portion of ribbon)
 Show name of loaded Session. Text should be bold.
