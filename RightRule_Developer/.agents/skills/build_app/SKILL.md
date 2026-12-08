@@ -100,6 +100,8 @@ The default column is ticked when default, empty when custom.
 Drop down of rule application methods, single, First, Any, All.
 Button to Apply rules per selected context, using selected application method.
 
+Remove the drop down list of loaded operators. The Help menu provides these details in a better way.
+
 When Data is loaded, the result of data loading should be shown on screen
 When Rules are loaded, the results of rule loading should be shown on screen
 

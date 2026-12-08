@@ -58,7 +58,6 @@ public partial class MainWindow : Window
     private void CloseEngine()
     {
         _scope?.Dispose(); _scope = null; _engine = null;
-        OperatorsBox.ItemsSource = null; OperatorsBox.IsEnabled = false;
     }
     private void Activate(SessionDocument document)
     {
@@ -66,7 +65,6 @@ public partial class MainWindow : Window
         _scope = App.Services.CreateScope();
         _engine = _scope.ServiceProvider.GetRequiredService<IRightRuleSession>();
         _document = document;
-        RefreshOperators();
         var migratedValues = false;
         foreach (var ds in document.Datasets) migratedValues |= RegisterDataset(ds.Key, ds.Value);
         foreach (var rule in document.Rules) RegisterRule(rule);
@@ -91,13 +89,6 @@ public partial class MainWindow : Window
         if (_document == null) { RulesGrid.ItemsSource = null; DataGridView.ItemsSource = null; RuleCountText.Text = ""; }
         else { RefreshRules(); RefreshDatasetView(); }
         _refreshing = false;
-    }
-    private void RefreshOperators()
-    {
-        var operators = _engine?.OperatorService?.GetOperators() ?? [];
-        OperatorsBox.ItemsSource = operators.Select(op => $"{op.Name}  ({string.Join(", ", op.Aliases)})").ToList();
-        OperatorsBox.SelectedIndex = OperatorsBox.Items.Count > 0 ? 0 : -1;
-        OperatorsBox.IsEnabled = OperatorsBox.Items.Count > 0;
     }
     private void ShowOperators_Click(object sender, RoutedEventArgs e)
     {
