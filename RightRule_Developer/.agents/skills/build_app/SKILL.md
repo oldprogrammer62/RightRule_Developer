@@ -105,14 +105,22 @@ When Rules are loaded, the results of rule loading should be shown on screen
 
 # Form layout
 Left - Rules List. Title should be in bold "Registered Rules" followed by " - " followed by selected Context. Include headers: Context, Number, Name, Decision, Statement. Double click row should open modal window to allow edit of rule, or deletion of rule. DecisionData can be JSON so you can add the "JSON" comment. Rules list should expand to half screen width.
-Right Click menu with option to "Add Rule". Include "Export Rules" option.
+
+Right Click menu event in white space area of listbox, include "Add Rule", "Export Rules" options.
+If Right Click event occurs over a Rule row, include "Edit Rule", "Delete Rule", "Syntax Check", "Data Check", "Add Rule", "Export Rules". 
 When adding a Rule, all fields should be on one single Modal dialog. Make sure the dialog is deep enough to contain all controls.
 The Rule dialog has a "Delete" option, if clicked it should offer "Are you sure?" dialog.
-Include a button on the Rule Dialog to syntax check the statement. The button should be placed beside the statement text box, right hand side.
+
+Include a button on the Rule Dialog to syntax check the statement. The button should be placed beside the statement text box, right hand side. The result of a Syntax check should be reported in "Activity and Results".
+
+Include a button on the Rule dialog to data check the rule. The button should be placed beside the statement text box, right hand side. The result of a Data check should be reported in "Activity and Results".
+
 The rule panel should be a bit wider and may be more than 50% of the main form width.
 
 Right - Data List. Title should be in bold "Registered Data". Include headers: Dataset Name, Data Item Name, Data Item Value. Double click row should open modal window and allow edit of name and value, or deletion of data item. Value is not JSON so do not add JSON comment to edit box for Value. Edit Data modal window needs to be deep enough to show all controls. If last data item is deleted, dataset should be deleted.
-Right Click menu with option to "Add Data Item". Include "Export Data" option.
+
+Right Click menu event in white space area of listbox, include "Add Data Item", "Export Data" options.
+If Right Click event occirs over a Data row, include "Edit Data Item", "Delete Data Item", "Add Data Item", "Export Data" options.
 When adding a Data Item, all fields should be on one single Modal dialog. Make sure the dialog is deep enough to contain all controls.
 The Data dialog has a "Delete" option, if clicked it should offer "Are you sure?" dialog
 

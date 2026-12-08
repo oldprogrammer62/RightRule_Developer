@@ -589,11 +589,15 @@ public partial class MainWindow : Window
         {
             fields.Children.Add(new TextBlock { Text = "Statement (for example Customer.Age >= 18)", Margin = new Thickness(0, 6, 0, 3) });
             var statementRow = new DockPanel();
-            var syntaxButton = new Button { Content = "Check syntax", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top };
-            DockPanel.SetDock(syntaxButton, Dock.Right);
+            var checkButtons = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(8, 0, 0, 0) };
+            var syntaxButton = new Button { Content = "Check syntax", Padding = new Thickness(8, 4, 8, 4), VerticalAlignment = VerticalAlignment.Top };
+            var dataCheckButton = new Button { Content = "Check data", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 6, 0, 0), VerticalAlignment = VerticalAlignment.Top };
+            checkButtons.Children.Add(syntaxButton); checkButtons.Children.Add(dataCheckButton);
+            DockPanel.SetDock(checkButtons, Dock.Right);
             statementBox = new TextBox { Height = 70, Padding = new Thickness(5), AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-            statementRow.Children.Add(syntaxButton); statementRow.Children.Add(statementBox); fields.Children.Add(statementRow);
+            statementRow.Children.Add(checkButtons); statementRow.Children.Add(statementBox); fields.Children.Add(statementRow);
             syntaxButton.Click += async (_, _) => await CheckStatementSyntaxAsync(statementBox.Text);
+            dataCheckButton.Click += (_, _) => CheckRuleData(contextBox.Text, nameBox.Text, statementBox.Text);
         }
         var decisionBox = AddField("Decision");
         var decisionDataBox = AddField("DecisionData (JSON, optional)", "", 55);
@@ -659,11 +663,15 @@ public partial class MainWindow : Window
         }
         form.Children.Add(new TextBlock { Text = "Statement", Margin = new Thickness(0, 6, 0, 3) });
         var statementRow = new DockPanel();
-        var syntaxButton = new Button { Content = "Check syntax", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top };
-        DockPanel.SetDock(syntaxButton, Dock.Right);
+        var checkButtons = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(8, 0, 0, 0) };
+        var syntaxButton = new Button { Content = "Check syntax", Padding = new Thickness(8, 4, 8, 4), VerticalAlignment = VerticalAlignment.Top };
+        var dataCheckButton = new Button { Content = "Check data", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 6, 0, 0), VerticalAlignment = VerticalAlignment.Top };
+        checkButtons.Children.Add(syntaxButton); checkButtons.Children.Add(dataCheckButton);
+        DockPanel.SetDock(checkButtons, Dock.Right);
         var statement = new TextBox { Text = rule.Statement, Height = 90, Padding = new Thickness(5), AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        statementRow.Children.Add(syntaxButton); statementRow.Children.Add(statement); form.Children.Add(statementRow);
+        statementRow.Children.Add(checkButtons); statementRow.Children.Add(statement); form.Children.Add(statementRow);
         syntaxButton.Click += async (_, _) => await CheckStatementSyntaxAsync(statement.Text);
+        dataCheckButton.Click += (_, _) => CheckRuleData(rule.Context, rule.Name, statement.Text);
         var decision = AddField("Decision", rule.Decision);
         var decisionData = AddField("DecisionData (JSON, optional)", rule.DecisionData, 75);
         var optionalData = AddField("OptionalData", rule.OptionalData, 75);
@@ -685,16 +693,148 @@ public partial class MainWindow : Window
         return dialog.ShowDialog() == true && dialog.Tag is RuleEditorAction action ? action : RuleEditorAction.Cancel;
     }
     private void RulesGrid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e) => EditRule_Click(sender, e);
+    private void DeleteSelectedRule_Click(object sender, RoutedEventArgs e)
+    {
+        if (_document == null || _engine == null || RulesGrid.SelectedItem is not RuleDocument rule) return;
+        var answer = MessageBox.Show(this, $"Delete rule '{rule.Name}' from context '{rule.Context}'?", "Delete rule", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.Yes) return;
+        if (!_engine.RuleService.DeRegisterRule(rule.Context, rule.Number))
+        {
+            MessageBox.Show(this, "RightRule did not deregister the selected rule.", "Delete rule failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        _document.Rules.Remove(rule);
+        MarkDirty(); RefreshLists();
+        AddLog($"Rule '{rule.Name}' was deregistered and deleted.");
+    }
+    private void RulesGrid_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (RulesGrid.ContextMenu == null) return;
+        var source = e.OriginalSource as DependencyObject;
+        DataGridRow? row = null;
+        while (source != null)
+        {
+            if (source is DataGridRow foundRow) { row = foundRow; break; }
+            source = System.Windows.Media.VisualTreeHelper.GetParent(source);
+        }
+
+        var rule = row?.Item as RuleDocument;
+        RulesGrid.ContextMenu.Items.Clear();
+        if (rule != null)
+        {
+            RulesGrid.SelectedItem = rule;
+            var editRule = new MenuItem { Header = "Edit Rule" };
+            editRule.Click += EditRule_Click;
+            RulesGrid.ContextMenu.Items.Add(editRule);
+            var deleteRule = new MenuItem { Header = "Delete Rule" };
+            deleteRule.Click += DeleteSelectedRule_Click;
+            RulesGrid.ContextMenu.Items.Add(deleteRule);
+            var syntaxCheck = new MenuItem { Header = "Syntax Check" };
+            syntaxCheck.Click += async (_, _) => await CheckStatementSyntaxAsync(rule.Statement);
+            RulesGrid.ContextMenu.Items.Add(syntaxCheck);
+            var dataCheck = new MenuItem { Header = "Data Check" };
+            dataCheck.Click += (_, _) => CheckRuleData(rule.Context, rule.Name, rule.Statement);
+            RulesGrid.ContextMenu.Items.Add(dataCheck);
+        }
+        RulesGrid.ContextMenu.Items.Add(new Separator());
+        var addRule = new MenuItem { Header = "Add Rule" };
+        addRule.Click += NewRule_Click;
+        RulesGrid.ContextMenu.Items.Add(addRule);
+        var exportRules = new MenuItem { Header = "Export Rules…" };
+        exportRules.Click += ExportRules_Click;
+        RulesGrid.ContextMenu.Items.Add(exportRules);
+    }
+    private void DataGridView_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (DataGridView.ContextMenu == null) return;
+        var source = e.OriginalSource as DependencyObject;
+        DataGridRow? row = null;
+        while (source != null)
+        {
+            if (source is DataGridRow foundRow) { row = foundRow; break; }
+            source = System.Windows.Media.VisualTreeHelper.GetParent(source);
+        }
+
+        DataGridView.ContextMenu.Items.Clear();
+        if (row?.Item is DataRow dataRow)
+        {
+            DataGridView.SelectedItem = dataRow;
+            var editData = new MenuItem { Header = "Edit Data Item" };
+            editData.Click += (sender, _) => DataGridView_MouseDoubleClick(sender, null!);
+            DataGridView.ContextMenu.Items.Add(editData);
+            var deleteData = new MenuItem { Header = "Delete Data Item" };
+            deleteData.Click += DeleteSelectedDataItem_Click;
+            DataGridView.ContextMenu.Items.Add(deleteData);
+        }
+        DataGridView.ContextMenu.Items.Add(new Separator());
+        var addData = new MenuItem { Header = "Add Data Item" };
+        addData.Click += AddDataItem_Click;
+        DataGridView.ContextMenu.Items.Add(addData);
+        var exportData = new MenuItem { Header = "Export Data…" };
+        exportData.Click += ExportData_Click;
+        DataGridView.ContextMenu.Items.Add(exportData);
+    }
+    private void DeleteSelectedDataItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (_document == null || _engine == null || DataGridView.SelectedItem is not DataRow row
+            || !_document.Datasets.TryGetValue(row.DatasetName, out var values) || !values.ContainsKey(row.ItemName)) return;
+        var answer = MessageBox.Show(this, $"Delete data item '{row.DatasetName}.{row.ItemName}'?", "Delete data item", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.Yes) return;
+        if (!_engine.DataService.DeRegisterData(row.DatasetName))
+        {
+            MessageBox.Show(this, "RightRule did not deregister the selected dataset.", "Delete data item failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        values.Remove(row.ItemName);
+        if (values.Count == 0)
+        {
+            _document.Datasets.Remove(row.DatasetName);
+            AddLog($"Deleted last item; dataset '{row.DatasetName}' was deregistered and removed.");
+        }
+        else
+        {
+            RegisterDataset(row.DatasetName, values);
+            AddLog($"Deleted data item '{row.DatasetName}.{row.ItemName}'.");
+        }
+        MarkDirty(); RefreshLists();
+    }
     private async Task CheckStatementSyntaxAsync(string statement)
     {
         if (_engine == null) { MessageBox.Show(this, "Create or load a session before checking statement syntax."); return; }
         try
         {
-            var result = await _engine.StatementSyntaxCheckAsync(statement);
+            var result = await _engine.SyntaxCheckAsync(statement);
             var details = result.Diagnostics.Count == 0 ? "No syntax errors found." : string.Join(Environment.NewLine, result.Diagnostics.Select(d => d.ToString()));
+            AddLog($"Syntax check {(result.IsValid ? "passed" : "failed")}: {details}");
             MessageBox.Show(this, details, result.IsValid ? "Statement syntax is valid" : "Statement syntax errors", MessageBoxButton.OK, result.IsValid ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
         catch (Exception ex) { ShowError("Statement syntax check failed", ex); }
+    }
+    private void CheckRuleData(string context, string name, string statement)
+    {
+        if (_engine == null) { MessageBox.Show(this, "Create or load a session before checking rule data."); return; }
+        if (string.IsNullOrWhiteSpace(statement)) { MessageBox.Show(this, "Enter a statement before checking rule data.", "Missing statement"); return; }
+        var temporaryContext = $"__RightRuleDeveloper_DataCheck_{Guid.NewGuid():N}";
+        try
+        {
+            var definition = _engine.RuleService.BuildRule().Number(1).Name(name).Context(temporaryContext)
+                .Statement(statement).Decision("Check").Build();
+            var registration = _engine.RuleService.RegisterRule(definition);
+            var parsed = registration.RegisteredRule;
+            if (parsed == null)
+            {
+                AddLog($"Data check failed for rule '{name}' in '{context}': {registration.Message}");
+                MessageBox.Show(this, registration.Message, "Rule data check failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            var result = _engine.DataCheck(parsed);
+            AddLog($"Data check {(result.IsValid ? "passed" : "failed")} for rule '{name}' in '{context}': {(result.IsValid ? "All data operands exist." : result.Message)}");
+            MessageBox.Show(this, result.IsValid ? "All data operands exist." : result.Message,
+                result.IsValid ? "Rule data is valid" : "Rule data check failed", MessageBoxButton.OK,
+                result.IsValid ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        }
+        catch (Exception ex) { ShowError("Rule data check failed", ex); }
+        finally { _engine.RuleService.DeRegisterRule(temporaryContext, 1); }
     }
     private void DataGridView_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
