@@ -1025,8 +1025,12 @@ public partial class MainWindow : Window
         form.Children.Add(allRadio); form.Children.Add(specificRadio); form.Children.Add(picker);
         Grid.SetRow(specificRadio, 1);
         Grid.SetRow(picker, 2);
-        var outputLabel = new TextBlock { Text = "Generated Source:", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 2, 0, 5) };
-        Grid.SetRow(outputLabel, 3); form.Children.Add(outputLabel);
+        var outputHeader = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 2, 0, 5) };
+        var copy = new Button { Content = "Copy", MinWidth = 64, Padding = new Thickness(8, 3, 8, 3), IsEnabled = false, HorizontalAlignment = HorizontalAlignment.Right };
+        DockPanel.SetDock(copy, Dock.Right);
+        outputHeader.Children.Add(copy);
+        outputHeader.Children.Add(new TextBlock { Text = "Generated Source:", FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        Grid.SetRow(outputHeader, 3); form.Children.Add(outputHeader);
         var output = new TextBox { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, VerticalScrollBarVisibility = ScrollBarVisibility.Visible, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalAlignment = VerticalAlignment.Stretch, FontFamily = new System.Windows.Media.FontFamily("Consolas"), Padding = new Thickness(7) };
         Grid.SetRow(output, 4); form.Children.Add(output);
         root.Children.Add(form); dialog.Content = root;
@@ -1071,9 +1075,20 @@ public partial class MainWindow : Window
                 }
                 output.Text = generatedCode;
                 save.IsEnabled = !string.IsNullOrWhiteSpace(generatedCode);
+                copy.IsEnabled = !string.IsNullOrEmpty(generatedCode);
                 AddLog($"Generated {(generateRules ? "rule" : "data")} registration source for {(selected == null ? "all " + noun + "s" : noun + " '" + selected + "'")}.");
             }
             catch (Exception ex) { ShowError("Code generation failed", ex); }
+        };
+        copy.Click += (_, _) =>
+        {
+            if (string.IsNullOrEmpty(output.Text)) return;
+            try
+            {
+                Clipboard.SetText(output.Text);
+                AddLog($"Copied generated {(generateRules ? "rule" : "data")} registration source to the clipboard.");
+            }
+            catch (Exception ex) { ShowError("Could not copy generated source", ex); }
         };
         save.Click += (_, _) =>
         {
