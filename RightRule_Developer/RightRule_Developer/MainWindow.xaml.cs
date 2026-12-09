@@ -1054,7 +1054,7 @@ public partial class MainWindow : Window
                             .Select(rule => new { rule.Number, rule.Name, rule.Context, rule.Decision, rule.DecisionData, rule.Statement, rule.OptionalData }).ToList();
                         inputFile = "rules.json";
                         File.WriteAllText(Path.Combine(temporaryDirectory, inputFile), JsonSerializer.Serialize(rules, SessionFiles.JsonOptions));
-                        generatedCode = generator.ProcessRules(inputFile, RuleApplicationType.Single);
+                        generatedCode = generator.ProcessRules(inputFile, RuleApplicationType.FIRST);
                     }
                     else
                     {

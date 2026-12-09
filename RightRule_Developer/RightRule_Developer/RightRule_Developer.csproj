@@ -5,11 +5,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <RestoreSources>https://api.nuget.org/v3/index.json;$(MSBuildThisFileDirectory)..\Packages</RestoreSources>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="RightRule" Version="1.0.1-beta.36" />
-    <PackageReference Include="RightRule_CodeGen" Version="1.0.1-beta.2" />
+    <PackageReference Include="RightRule" Version="1.0.1-beta.37" />
+    <PackageReference Include="RightRule_CodeGen" Version="1.0.1-beta.9" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="..\CustomOperators\**\*">
