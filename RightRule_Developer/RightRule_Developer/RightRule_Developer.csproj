@@ -8,7 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="RightRule" Version="1.0.1-beta.37" />
-    <PackageReference Include="RightRule_CodeGen" Version="1.0.1-beta.9" />
+    <PackageReference Include="RightRule_CodeGen" Version="1.0.1-beta.10" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="..\CustomOperators\**\*">
