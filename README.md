@@ -2,6 +2,7 @@
 
 RightRule Developer is a Windows desktop tool for creating simulated data sessions, registering rules, and applying rules against session data. It is built with WPF and uses the RightRule NuGet package.
 
+
 ## Requirements
 
 - Windows
@@ -28,7 +29,11 @@ dotnet build .\RightRule_Developer.slnx
 
 The application starts without an active RightRule session. Use **File → New RightRule session** to enter a session name and description, review the current RightRule options, and create the session. Use **File → Load RightRule session** to switch to a saved session.
 
-Create datasets and their initial data items from **Edit → Create dataset and data items**. Add and edit individual items through the data list context menu or by double-clicking a row. Create rules and default rules from the **Edit** menu or the rules list context menu. Select a context and dataset in the second ribbon row, then choose a rule application method and click **Apply rules**. Application results, including `StatementApplied`, appear in the Activity and results panel.
+Create datasets and their initial data items from **Edit → Create dataset and data items**. Add and edit individual items through the data list context menu or by double-clicking a row. 
+
+Create rules and default rules from the **Edit** menu or the rules list context menu. 
+
+Select a context and dataset in the second ribbon row, then choose a rule application method and click **Apply rules**. Application results, including `StatementApplied`, appear in the Activity and results panel.
 
 Session data is stored as JSON at:
 
@@ -53,3 +58,9 @@ Use **Help → Loaded operators and aliases** to inspect the operators available
 ## Export
 
 Use **Export → Export rules to file** or **Export → Export data to file**. Each export can produce one JSON file containing all rules or datasets, or separate files for each context or dataset. The `ExportSamples` directory contains example rule and data JSON documents.
+
+## Code Generation
+Generate C# source code to register the selected data.
+Generate C# source code to register the selected rules.
+The rules source also includes methods to load data, load rules, and apply rules.
+Copy and Paste into your application.
