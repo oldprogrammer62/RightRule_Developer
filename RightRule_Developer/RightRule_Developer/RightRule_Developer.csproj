@@ -11,6 +11,11 @@
     <PackageReference Include="RightRule_CodeGen" Version="1.0.1-beta.10" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="Documentation\UserGuide.md">
+      <Link>Documentation\UserGuide.md</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
     <Content Include="..\CustomOperators\**\*">
       <Link>Operators\CustomOperators\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

@@ -22,6 +22,7 @@
         <MenuItem Header="Export data to file…" Click="ExportData_Click"/>
       </MenuItem>
       <MenuItem Header="_Help">
+        <MenuItem Header="User Guide…" Click="ShowUserGuide_Click"/>
         <MenuItem Header="Loaded operators and aliases…" Click="ShowOperators_Click"/>
         <MenuItem Header="About RightRule Developer" Click="About_Click"/>
       </MenuItem>

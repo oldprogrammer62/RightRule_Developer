@@ -135,6 +135,143 @@ public partial class MainWindow : Window
         }
         dialog.ShowDialog();
     }
+    private void ShowUserGuide_Click(object sender, RoutedEventArgs e)
+    {
+        var guidePath = Path.Combine(AppContext.BaseDirectory, "Documentation", "UserGuide.md");
+        try
+        {
+            var content = File.ReadAllText(guidePath);
+            var dialog = new Window
+            {
+                Title = "RightRule Developer User Guide",
+                Width = 820,
+                Height = 700,
+                MinWidth = 560,
+                MinHeight = 420,
+                Owner = this,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner
+            };
+            dialog.Content = new FlowDocumentScrollViewer
+            {
+                Document = RenderMarkdown(content),
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                IsToolBarVisible = false,
+                Padding = new Thickness(20),
+                Background = System.Windows.Media.Brushes.White
+            };
+            dialog.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            ShowError("Could not open the user guide", ex);
+        }
+    }
+
+    private static FlowDocument RenderMarkdown(string markdown)
+    {
+        var document = new FlowDocument { PagePadding = new Thickness(0) };
+        var lines = markdown.Replace("\r\n", "\n").Split('\n');
+        List? currentList = null;
+        var inCodeBlock = false;
+        var codeLines = new List<string>();
+
+        void FlushList()
+        {
+            if (currentList == null) return;
+            document.Blocks.Add(currentList);
+            currentList = null;
+        }
+
+        void AddInline(Paragraph paragraph, string text)
+        {
+            var matches = Regex.Matches(text, @"\*\*(.+?)\*\*|`([^`]+)`|\*([^*]+)\*");
+            var position = 0;
+            foreach (Match match in matches)
+            {
+                if (match.Index > position) paragraph.Inlines.Add(new Run(text[position..match.Index]));
+                if (match.Groups[1].Success)
+                    paragraph.Inlines.Add(new Bold(new Run(match.Groups[1].Value)));
+                else if (match.Groups[2].Success)
+                    paragraph.Inlines.Add(new Run(match.Groups[2].Value) { FontFamily = new System.Windows.Media.FontFamily("Consolas"), Background = System.Windows.Media.Brushes.LightGray });
+                else
+                    paragraph.Inlines.Add(new Italic(new Run(match.Groups[3].Value)));
+                position = match.Index + match.Length;
+            }
+            if (position < text.Length) paragraph.Inlines.Add(new Run(text[position..]));
+        }
+
+        foreach (var line in lines)
+        {
+            if (line.TrimStart().StartsWith("```", StringComparison.Ordinal))
+            {
+                if (inCodeBlock)
+                {
+                    FlushList();
+                    var code = new Paragraph(new Run(string.Join(Environment.NewLine, codeLines)))
+                    {
+                        FontFamily = new System.Windows.Media.FontFamily("Consolas"),
+                        Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(242, 244, 247)),
+                        Padding = new Thickness(10),
+                        Margin = new Thickness(0, 6, 0, 12)
+                    };
+                    document.Blocks.Add(code);
+                    codeLines.Clear();
+                    inCodeBlock = false;
+                }
+                else
+                {
+                    FlushList();
+                    inCodeBlock = true;
+                }
+                continue;
+            }
+            if (inCodeBlock) { codeLines.Add(line); continue; }
+            if (string.IsNullOrWhiteSpace(line)) { FlushList(); continue; }
+
+            var heading = Regex.Match(line, @"^(#{1,6})\s+(.+)$");
+            if (heading.Success)
+            {
+                FlushList();
+                var level = heading.Groups[1].Length;
+                var size = level switch { 1 => 28, 2 => 21, 3 => 17, _ => 15 };
+                var paragraph = new Paragraph { FontSize = size, FontWeight = FontWeights.Bold, Margin = new Thickness(0, level == 1 ? 0 : 16, 0, 8) };
+                AddInline(paragraph, heading.Groups[2].Value);
+                document.Blocks.Add(paragraph);
+                continue;
+            }
+
+            var bullet = Regex.Match(line, @"^\s*[-*+]\s+(.+)$");
+            var numbered = Regex.Match(line, @"^\s*\d+\.\s+(.+)$");
+            if (bullet.Success || numbered.Success)
+            {
+                var marker = bullet.Success ? TextMarkerStyle.Disc : TextMarkerStyle.Decimal;
+                if (currentList == null || currentList.MarkerStyle != marker)
+                {
+                    FlushList();
+                    currentList = new List { MarkerStyle = marker, Margin = new Thickness(0, 0, 0, 10), Padding = new Thickness(24, 0, 0, 0) };
+                }
+                var item = new ListItem();
+                var paragraph = new Paragraph { Margin = new Thickness(0, 1, 0, 1) };
+                AddInline(paragraph, bullet.Success ? bullet.Groups[1].Value : numbered.Groups[1].Value);
+                item.Blocks.Add(paragraph);
+                currentList.ListItems.Add(item);
+                continue;
+            }
+
+            FlushList();
+            var body = new Paragraph { FontSize = 14, LineHeight = 21, Margin = new Thickness(0, 0, 0, 10) };
+            AddInline(body, line);
+            document.Blocks.Add(body);
+        }
+        if (inCodeBlock)
+        {
+            var code = new Paragraph(new Run(string.Join(Environment.NewLine, codeLines))) { FontFamily = new System.Windows.Media.FontFamily("Consolas") };
+            document.Blocks.Add(code);
+        }
+        FlushList();
+        return document;
+    }
     private void About_Click(object sender, RoutedEventArgs e)
     {
         static string VersionOf(string name)
