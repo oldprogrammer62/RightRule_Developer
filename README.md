@@ -60,7 +60,7 @@ Use **Help → Loaded operators and aliases** to inspect the operators available
 Use **Export → Export rules to file** or **Export → Export data to file**. Each export can produce one JSON file containing all rules or datasets, or separate files for each context or dataset. The `ExportSamples` directory contains example rule and data JSON documents.
 
 ## Code Generation
-Generate C# source code to register the selected data.
-Generate C# source code to register the selected rules.
-The rules source also includes methods to load data, load rules, and apply rules.
+Generate C# source code to register the selected data.\
+Generate C# source code to register the selected rules.\
+The rules source also includes methods to load data, load rules, and apply rules.\
 Copy and Paste into your application.
