@@ -142,6 +142,9 @@ The Datasets dropdown should line up with Registered Data panel.
 Activity and Results
 Right click menu with option to clear activity and results data.
 Also add an icon button to clear the activity and results data. Use a standard "Clear All" icon. The icon should show a document with lines, and a cross in the bottom left corner. It should be nice and neat.
+
+Add an icon to Copy to clipboard the contents of the Activity and Results. The ocon should be a standard Windows copy icon.
+
 Include StatementApplied field in results when rules are applied.
 If a rule returns a result = true, colour the line in yellow
 

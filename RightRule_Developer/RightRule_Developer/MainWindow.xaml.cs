@@ -1163,7 +1163,10 @@ public partial class MainWindow : Window
         Grid.SetRow(specificRadio, 1);
         Grid.SetRow(picker, 2);
         var outputHeader = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 2, 0, 5) };
-        var copy = new Button { Content = "Copy", MinWidth = 64, Padding = new Thickness(8, 3, 8, 3), IsEnabled = false, HorizontalAlignment = HorizontalAlignment.Right };
+        var copy = new Button { Width = 30, Height = 25, Padding = new Thickness(2), IsEnabled = false, HorizontalAlignment = HorizontalAlignment.Right, ToolTip = "Copy generated source" };
+        var copyIcon = new Canvas { Width = 18, Height = 18 };
+        copyIcon.Children.Add(new System.Windows.Shapes.Path { Stroke = System.Windows.Media.Brushes.DarkSlateGray, StrokeThickness = 1.2, StrokeLineJoin = System.Windows.Media.PenLineJoin.Round, Data = System.Windows.Media.Geometry.Parse("M6,5.5 H15.5 V16.5 H6 Z M3,12.5 H2.5 V2.5 H12.5 V3") });
+        copy.Content = copyIcon;
         DockPanel.SetDock(copy, Dock.Right);
         outputHeader.Children.Add(copy);
         outputHeader.Children.Add(new TextBlock { Text = "Generated Source:", FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
@@ -1258,6 +1261,17 @@ public partial class MainWindow : Window
     {
         LogBox.Document.Blocks.Clear();
         StatusText.Text = "Activity and results cleared";
+    }
+    private void CopyLog_Click(object sender, RoutedEventArgs e)
+    {
+        var text = new TextRange(LogBox.Document.ContentStart, LogBox.Document.ContentEnd).Text.TrimEnd();
+        if (string.IsNullOrEmpty(text)) return;
+        try
+        {
+            Clipboard.SetText(text);
+            StatusText.Text = "Activity and results copied to clipboard";
+        }
+        catch (Exception ex) { ShowError("Could not copy activity and results", ex); }
     }
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e) { if (!SaveIfNeeded()) e.Cancel = true; else CloseEngine(); }

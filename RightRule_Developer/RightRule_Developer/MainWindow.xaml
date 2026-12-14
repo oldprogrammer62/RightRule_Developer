@@ -47,6 +47,11 @@
       <GroupBox Grid.Row="2" Grid.ColumnSpan="3" Padding="8">
         <GroupBox.Header>
           <DockPanel LastChildFill="True">
+            <Button DockPanel.Dock="Right" Width="30" Height="25" Padding="2" Margin="8,0,0,0" Click="CopyLog_Click" ToolTip="Copy activity and results" AutomationProperties.Name="Copy activity and results">
+              <Canvas Width="18" Height="18">
+                <Path Stroke="#344054" StrokeThickness="1.2" StrokeLineJoin="Round" Data="M6,5.5 H15.5 V16.5 H6 Z M3,12.5 H2.5 V2.5 H12.5 V3"/>
+              </Canvas>
+            </Button>
             <Button DockPanel.Dock="Right" Width="30" Height="25" Padding="2" Margin="8,0,0,0" Click="ClearLog_Click" ToolTip="Clear activity and results" AutomationProperties.Name="Clear activity and results">
               <Canvas Width="18" Height="18">
                 <Path Stroke="#344054" StrokeThickness="1.2" StrokeLineJoin="Round" Data="M6,1.5 L12.5,1.5 16.5,5.5 16.5,16.5 6,16.5 Z M12.5,1.5 V5.5 H16.5"/>
