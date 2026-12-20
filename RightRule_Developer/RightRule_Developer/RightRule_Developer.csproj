@@ -7,7 +7,7 @@
     <UseWPF>true</UseWPF>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="RightRule" Version="1.0.1-beta.37" />
+    <PackageReference Include="RightRule" Version="1.0.1-beta.39" />
     <PackageReference Include="RightRule_CodeGen" Version="1.0.1-beta.11" />
   </ItemGroup>
   <ItemGroup>

@@ -713,23 +713,25 @@ public partial class MainWindow : Window
         var contextBox = AddField("Context", selectedContext == "(all contexts)" ? "" : selectedContext ?? "");
         var nameBox = AddField("Rule name", isDefault ? "Default" : "Rule" + (_document.Rules.Count + 1));
         TextBox? statementBox = null;
+        Button? dataCheckButton = null;
         if (!isDefault)
         {
             fields.Children.Add(new TextBlock { Text = "Statement (for example Customer.Age >= 18)", Margin = new Thickness(0, 6, 0, 3) });
             var statementRow = new DockPanel();
             var checkButtons = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(8, 0, 0, 0) };
             var syntaxButton = new Button { Content = "Check syntax", Padding = new Thickness(8, 4, 8, 4), VerticalAlignment = VerticalAlignment.Top };
-            var dataCheckButton = new Button { Content = "Check data", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 6, 0, 0), VerticalAlignment = VerticalAlignment.Top };
+            dataCheckButton = new Button { Content = "Check data", Padding = new Thickness(8, 4, 8, 4), Margin = new Thickness(0, 6, 0, 0), VerticalAlignment = VerticalAlignment.Top };
             checkButtons.Children.Add(syntaxButton); checkButtons.Children.Add(dataCheckButton);
             DockPanel.SetDock(checkButtons, Dock.Right);
             statementBox = new TextBox { Height = 70, Padding = new Thickness(5), AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             statementRow.Children.Add(checkButtons); statementRow.Children.Add(statementBox); fields.Children.Add(statementRow);
             syntaxButton.Click += async (_, _) => await CheckStatementSyntaxAsync(statementBox.Text);
-            dataCheckButton.Click += (_, _) => CheckRuleData(contextBox.Text, nameBox.Text, statementBox.Text);
         }
         var decisionBox = AddField("Decision");
         var decisionDataBox = AddField("DecisionData (JSON, optional)", "", 55);
         var optionalDataBox = isDefault ? null : AddField("OptionalData (optional)", "", 55);
+        if (!isDefault && statementBox != null && dataCheckButton != null)
+            dataCheckButton.Click += (_, _) => CheckRuleData(contextBox.Text, nameBox.Text, statementBox.Text, decisionBox.Text, decisionDataBox.Text, optionalDataBox?.Text ?? "");
         panel.Children.Add(new ScrollViewer { Content = fields, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }); dialog.Content = panel;
         create.Click += (_, _) =>
         {
@@ -799,10 +801,10 @@ public partial class MainWindow : Window
         var statement = new TextBox { Text = rule.Statement, Height = 90, Padding = new Thickness(5), AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         statementRow.Children.Add(checkButtons); statementRow.Children.Add(statement); form.Children.Add(statementRow);
         syntaxButton.Click += async (_, _) => await CheckStatementSyntaxAsync(statement.Text);
-        dataCheckButton.Click += (_, _) => CheckRuleData(rule.Context, rule.Name, statement.Text);
         var decision = AddField("Decision", rule.Decision);
         var decisionData = AddField("DecisionData (JSON, optional)", rule.DecisionData, 75);
         var optionalData = AddField("OptionalData", rule.OptionalData, 75);
+        dataCheckButton.Click += (_, _) => CheckRuleData(rule.Context, rule.Name, statement.Text, decision.Text, decisionData.Text, optionalData.Text, rule.Number);
         panel.Children.Add(new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }); dialog.Content = panel;
         save.Click += (_, _) =>
         {
@@ -861,7 +863,7 @@ public partial class MainWindow : Window
             syntaxCheck.Click += async (_, _) => await CheckStatementSyntaxAsync(rule.Statement);
             RulesGrid.ContextMenu.Items.Add(syntaxCheck);
             var dataCheck = new MenuItem { Header = "Data Check" };
-            dataCheck.Click += (_, _) => CheckRuleData(rule.Context, rule.Name, rule.Statement);
+            dataCheck.Click += (_, _) => CheckRuleData(rule.Context, rule.Name, rule.Statement, rule.Decision, rule.DecisionData, rule.OptionalData, rule.Number);
             RulesGrid.ContextMenu.Items.Add(dataCheck);
         }
         RulesGrid.ContextMenu.Items.Add(new Separator());
@@ -938,15 +940,16 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { ShowError("Statement syntax check failed", ex); }
     }
-    private void CheckRuleData(string context, string name, string statement)
+    private void CheckRuleData(string context, string name, string statement, string decision, string decisionData, string optionalData, int number = 1)
     {
         if (_engine == null) { MessageBox.Show(this, "Create or load a session before checking rule data."); return; }
         if (string.IsNullOrWhiteSpace(statement)) { MessageBox.Show(this, "Enter a statement before checking rule data.", "Missing statement"); return; }
         var temporaryContext = $"__RightRuleDeveloper_DataCheck_{Guid.NewGuid():N}";
         try
         {
-            var definition = _engine.RuleService.BuildRule().Number(1).Name(name).Context(temporaryContext)
-                .Statement(statement).Decision("Check").Build();
+            var definition = _engine.RuleService.BuildRule().Number(number).Name(name).Context(temporaryContext)
+                .Statement(statement).Decision(string.IsNullOrWhiteSpace(decision) ? "Check" : decision)
+                .DecisionData(decisionData).OptionalData(optionalData).Build();
             var registration = _engine.RuleService.RegisterRule(definition);
             var parsed = registration.RegisteredRule;
             if (parsed == null)
